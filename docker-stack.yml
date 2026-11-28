@@ -1,0 +1,93 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [tienda]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  autentificador:
+    image: ${DOCKERHUB_USER:-cegardini-hue}/tienda-autentificador:${TAG:-latest}
+    environment:
+      PORT: 8081
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:-mi_clave_secreta_super_segura_para_jwt_32_bytes}
+    networks: [tienda]
+    ports: ["8081:8081"]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  producto-catalogo:
+    image: ${DOCKERHUB_USER:-cegardini-hue}/tienda-productos:${TAG:-latest}
+    environment:
+      PORT: 8082
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    networks: [tienda]
+    ports: ["8082:8082"]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  pedido-ordenes:
+    image: ${DOCKERHUB_USER:-cegardini-hue}/tienda-pedidos:${TAG:-latest}
+    environment:
+      PORT: 8083
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    networks: [tienda]
+    ports: ["8083:8083"]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  pago:
+    image: ${DOCKERHUB_USER:-cegardini-hue}/tienda-pagos:${TAG:-latest}
+    environment:
+      PORT: 8084
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    networks: [tienda]
+    ports: ["8084:8084"]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  gateway:
+    image: ${DOCKERHUB_USER:-cegardini-hue}/tienda-gateway:${TAG:-latest}
+    environment:
+      GATEWAY_PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:-mi_clave_secreta_super_segura_para_jwt_32_bytes}
+      AUTENTIFICADOR_URL: http://autentificador:8081
+      PRODUCTO_CATALOGO_URL: http://producto-catalogo:8082
+      PEDIDO_ORDENES_URL: http://pedido-ordenes:8083
+      PAGO_URL: http://pago:8084
+    networks: [tienda]
+    ports: ["8080:8080"]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  mysql-data:
+
+networks:
+  tienda:
+    driver: overlay

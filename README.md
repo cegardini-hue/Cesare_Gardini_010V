@@ -134,3 +134,70 @@ git switch -c feature/ep2-crud
 ```
 
 Usen commits descriptivos en la rama de funcionalidad y súbanla al remoto para compartirla.
+
+## Docker local
+
+Construye e inicia todos los contenedores:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+El gateway queda disponible en `http://localhost:8080`. Los cuatro servicios y sus bases
+MySQL se crean automáticamente desde `docker-compose.yml` y `mysql-init.sql`.
+
+Detener y eliminar contenedores y volúmenes locales:
+
+```powershell
+docker compose down -v
+```
+
+## Docker Swarm
+
+Desde el nodo manager:
+
+```powershell
+.\swarm-init.ps1
+docker node ls
+```
+
+Publica las imágenes en Docker Hub y configura el usuario antes del despliegue:
+
+```powershell
+docker login
+$env:DOCKERHUB_USER="tu_usuario"
+$env:TAG="latest"
+.\deploy-stack.ps1 -RegistryUser "tu_usuario" -Tag "latest"
+docker stack services tienda
+```
+
+Escala un servicio y verifica las réplicas:
+
+```powershell
+docker service scale tienda_producto-catalogo=4
+docker service ls
+docker service ps tienda_producto-catalogo
+```
+
+Los nombres reales pueden consultarse con `docker stack services tienda`.
+
+## CI/CD
+
+El pipeline [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) ejecuta pruebas
+Maven para los cinco módulos. En un push a `main`, publica las imágenes en Docker Hub.
+Configure estos secretos en GitHub: `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN`.
+
+## AWS serverless, cola y API Gateway
+
+La plantilla [serverless/template.yaml](serverless/template.yaml) crea:
+
+- Una cola SQS `tienda-pedidos`.
+- Una cola DLQ `tienda-pedidos-dlq`.
+- Una Lambda que recibe pedidos desde API Gateway.
+- Una Lambda que consume la cola.
+- Una API REST regional protegida con API key.
+
+La plantilla puede desplegarse desde la consola CloudFormation o AWS CLI. Para una
+prueba manual sin publicar las imágenes de los microservicios, usa solamente la API
+serverless y observa el mensaje procesado en CloudWatch Logs.

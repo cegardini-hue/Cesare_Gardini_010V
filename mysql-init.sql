@@ -1,0 +1,4 @@
+CREATE DATABASE IF NOT EXISTS tienda_auth CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS tienda_productos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS tienda_pedidos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS tienda_pagos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

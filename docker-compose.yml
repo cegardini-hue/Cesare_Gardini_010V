@@ -1,0 +1,91 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: tienda_auth
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [tienda]
+
+  autentificador:
+    build: ./autentificador
+    environment:
+      PORT: 8081
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:-mi_clave_secreta_super_segura_para_jwt_32_bytes}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports: ["8081:8081"]
+    networks: [tienda]
+
+  producto-catalogo:
+    build: ./producto-catalogo
+    environment:
+      PORT: 8082
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports: ["8082:8082"]
+    networks: [tienda]
+
+  pedido-ordenes:
+    build: ./pedido-ordenes
+    environment:
+      PORT: 8083
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports: ["8083:8083"]
+    networks: [tienda]
+
+  pago:
+    build: ./pago
+    environment:
+      PORT: 8084
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports: ["8084:8084"]
+    networks: [tienda]
+
+  gateway:
+    build: ./gateway
+    environment:
+      GATEWAY_PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:-mi_clave_secreta_super_segura_para_jwt_32_bytes}
+      AUTENTIFICADOR_URL: http://autentificador:8081
+      PRODUCTO_CATALOGO_URL: http://producto-catalogo:8082
+      PEDIDO_ORDENES_URL: http://pedido-ordenes:8083
+      PAGO_URL: http://pago:8084
+    depends_on:
+      - autentificador
+      - producto-catalogo
+      - pedido-ordenes
+      - pago
+    ports: ["8080:8080"]
+    networks: [tienda]
+
+volumes:
+  mysql-data:
+
+networks:
+  tienda:
