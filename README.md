@@ -190,14 +190,25 @@ Configure estos secretos en GitHub: `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN`.
 
 ## AWS serverless, cola y API Gateway
 
-La plantilla [serverless/template.yaml](serverless/template.yaml) crea:
+La función serverless está implementada en Java 21 en `serverless-java`: un handler API
+Gateway encola pedidos en SQS y un segundo handler consume los mensajes. Construye el
+paquete sombreado con sus dependencias:
+
+```powershell
+.\autentificador\mvnw.cmd -f .\serverless-java\pom.xml clean package
+```
+
+Sube `serverless-java/target/tienda-serverless.jar` a un bucket S3 permitido en la misma
+región de AWS. La plantilla [serverless/template.yaml](serverless/template.yaml) crea:
 
 - Una cola SQS `tienda-pedidos`.
 - Una cola DLQ `tienda-pedidos-dlq`.
-- Una Lambda que recibe pedidos desde API Gateway.
+- Una Lambda Java que recibe pedidos desde API Gateway.
 - Una Lambda que consume la cola.
 - Una API REST regional protegida con API key.
 
-La plantilla puede desplegarse desde la consola CloudFormation o AWS CLI. Para una
-prueba manual sin publicar las imágenes de los microservicios, usa solamente la API
-serverless y observa el mensaje procesado en CloudWatch Logs.
+Al crear la pila, proporciona el ARN de un rol Lambda existente con permisos de
+CloudWatch Logs y SQS, además del nombre del bucket S3 y la clave del JAR. El rol debe
+permitir enviar mensajes a la cola y recibir/eliminar mensajes de ella.
+
+El workflow de GitHub Actions también compila y prueba el módulo `serverless-java`.

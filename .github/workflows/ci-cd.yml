@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [autentificador, producto-catalogo, pedido-ordenes, pago, gateway]
+        module: [autentificador, producto-catalogo, pedido-ordenes, pago, gateway, serverless-java]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
